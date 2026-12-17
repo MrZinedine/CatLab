@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat Network Lab</title>
+<meta name="claude:search" content="A full-screen, cat-themed interactive simulator for learning decentralization and peer-to-peer networks. Students read a short explainer and then play with five simulations: star versus mesh topology, multi-hop routing, gossip protocol spread, a two-thirds quorum vote, and spotting Sybil fake accounts. Simple white design with drawn cat nodes, sliders and buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#171a21);--soft:light-dark(#f4f5f8,#20242d);--card:light-dark(#ffffff,#1d2129);--ink:light-dark(#1f2430,#eef0f4);--mute:light-dark(#5b6272,#a7aebb);--line:light-dark(#e3e6ec,#323845);--edge:light-dark(#9aa3b2,#5c6577);--acc:#f08a24;--acc2:light-dark(#fff1e3,#3a2a1a);--blue:#3b82f6;--red:#e5484d;--green:#2f9e6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+button,input,select{font:inherit}
+button{cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{filter:brightness(1.05)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;background:none;border:0;padding:4px 6px}
+#steps{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+#steps button{padding:6px 12px;min-height:40px;font-size:14px;display:flex;gap:8px;align-items:center}
+#steps button.on{border-color:var(--acc);background:var(--acc2)}
+#steps .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:12px}
+#steps button.on .n{background:var(--acc);color:#fff}
+main{overflow:auto;position:relative}
+.screen{display:none;height:100%}
+.screen.show{display:block}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-top:2px solid var(--line)}
+#where{color:var(--mute);font-weight:700;text-align:center}
+@media(max-width:700px){#steps .t{display:none}header{padding:8px 10px}}
+</style>
+<div id="app">
+<header>
+ <button class="logo" id="home-btn" aria-label="Home"><svg width="34" height="34" viewBox="0 0 100 100" id="logo-cat"></svg>Cat Network Lab</button>
+ <nav id="steps"></nav>
+ <button id="fs" title="Full screen">⛶ Full screen</button>
+</header>
+<main id="main">
+
+<style>
+#home{padding:clamp(18px,4vw,48px)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;max-width:1240px;margin:0 auto}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{font-size:18px;color:var(--mute);max-width:60ch}
+#hero-art{width:100%;height:auto;max-height:44vh}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:1240px;margin:28px auto 0}
+.topic{text-align:left;padding:16px;border-radius:16px;display:grid;gap:4px;min-height:120px;align-content:start}
+.topic b{font-family:Fredoka,sans-serif;font-size:19px;font-weight:600}
+.topic span{color:var(--mute);font-weight:600;font-size:14px}
+.topic i{font-style:normal;color:var(--acc);font-weight:800;font-size:13px}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+</style>
+<section class="screen" id="home">
+ <div class="hero">
+  <div>
+   <h1>How do cats share news with no boss cat?</h1>
+   <p>Five hands-on simulations about decentralized and peer-to-peer networks. Each one starts with a short explainer page, then you get to break things and see what happens.</p>
+   <button class="pri" id="start">Start with lesson 1</button>
+  </div>
+  <svg id="hero-art" viewBox="0 0 600 360"></svg>
+ </div>
+ <div class="topics" id="topics"></div>
+</section>
+
+<style>
+.learn{padding:clamp(18px,4vw,48px);max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.learn .tag{display:inline-block;background:var(--acc2);color:var(--acc);font-weight:800;border-radius:99px;padding:4px 12px;font-size:14px;margin-bottom:10px}
+.learn h2{font-size:clamp(32px,4.2vw,48px)}
+.learn p{font-size:17px;max-width:62ch}
+.learn .lead{font-size:19px;color:var(--mute)}
+.learn h3{font-size:21px;margin-top:1.2em}
+.learn ul{padding-left:20px;margin:.3em 0}
+.learn li{margin:.25em 0}
+.terms{display:grid;gap:8px;margin-top:8px}
+.terms div{background:var(--soft);border-radius:12px;padding:10px 14px}
+.terms b{color:var(--acc)}
+.fig{background:var(--soft);border-radius:20px;padding:14px;position:sticky;top:12px}
+.fig svg{width:100%;height:auto;display:block}
+.fig p{font-size:15px;color:var(--mute);margin:8px 6px 0}
+.try{background:var(--acc2);border-radius:16px;padding:14px 18px;margin-top:16px}
+.try h3{margin-top:0}
+.go{margin-top:18px}
+@media(max-width:860px){.learn{grid-template-columns:1fr}.fig{position:static}}
+</style>
+
+<section class="screen" id="l0"><div class="learn">
+ <div>
+  <span class="tag">Lesson 1 · Learn</span>
+  <h2>Star vs. mesh: who holds the food bowl?</h2>
+  <p class="lead">A network is just things (nodes) and the links between them. The shape of those links decides what happens when something breaks.</p>
+  <h3>Star network (centralized)</h3>
+  <p>Every cat gets its messages through one Big Bowl in the middle, like every app talking to one company server. It is simple and easy to control, but the Big Bowl is a <b>single point of failure</b>: if it goes down, every cat is stranded.</p>
+  <h3>P2P mesh network (decentralized)</h3>
+  <p>In a peer-to-peer mesh, cats link directly to several neighbours. Every cat is a <b>peer</b>: it both asks for and passes on messages. If one cat falls asleep, the others still reach each other through other paths.</p>
+  <div class="terms">
+   <div><b>Node</b> — any device (cat) in the network.</div>
+   <div><b>Peer</b> — a node that is equal to the others; no boss.</div>
+   <div><b>Single point of failure</b> — one part whose failure stops everything.</div>
+   <div><b>Redundancy</b> — extra links, so there is always another way.</div>
+  </div>
+  <div class="try"><h3>In the simulation, try this</h3><ul>
+   <li>Knock out the Big Bowl. How many cats can still chat?</li>
+   <li>In the mesh, knock out cats one at a time. How many must sleep before the group splits?</li>
+   <li>What is the price of a mesh? (Count the links!)</li></ul></div>
+  <button class="pri go" data-go="s0">Open the simulation →</button>
+ </div>
+ <div class="fig"><svg id="f0" viewBox="0 0 600 340"></svg><p>Left: everyone depends on the bowl. Right: each cat has several neighbours.</p></div>
+</div></section>
+
+<section class="screen" id="l1"><div class="learn">
+ <div>
+  <span class="tag">Lesson 2 · Learn</span>
+  <h2>Multi-hop routing: delivering fish across the rooftops</h2>
+  <p class="lead">In a mesh, a message rarely travels straight from sender to receiver. It hops from peer to peer until it arrives.</p>
+  <p>Cat 01 wants to send a fish to a cat far away. There is no direct road, so the fish is passed along: 01 → 04 → 07 → 12. Each pass is a <b>hop</b>. Every road takes a different number of minutes.</p>
+  <p>The network looks for the path with the smallest <b>total</b> time. That is not always the path with the fewest hops. When a road is blocked (a link is cut), the cats simply find a <b>detour</b>.</p>
+  <p>This is how data moves across the internet: your message passes through many routers, and if one route fails, traffic is sent another way.</p>
+  <div class="terms">
+   <div><b>Hop</b> — one step from one node to the next.</div>
+   <div><b>Route</b> — the full list of hops from start to destination.</div>
+   <div><b>Cost</b> — the time (or distance) of a link. Total cost = sum of all hops.</div>
+   <div><b>Detour</b> — a new route found when a link fails.</div>
+  </div>
+  <div class="try"><h3>In the simulation, try this</h3><ul>
+   <li>Block the road 01–04. What is the new route and how much slower is it?</li>
+   <li>Find a route that has more hops but is still faster.</li>
+   <li>Challenge: what is the smallest number of roads you must block to cut cat 12 off completely?</li></ul></div>
+  <button class="pri go" data-go="s1">Open the simulation →</button>
+ </div>
+ <div class="fig"><svg id="f1" viewBox="0 0 600 300"></svg><p>The road from A to C is blocked, so the fish detours through B and D.</p></div>
+</div></section>
+
+<section class="screen" id="l2"><div class="learn">
+ <div>
+  <span class="tag">Lesson 3 · Learn</span>
+  <h2>Gossip protocol: news spreads by word of meow</h2>
+  <p class="lead">There is no loudspeaker cat. So how does everyone hear the news that fresh tuna has arrived?</p>
+  <p>In a <b>gossip protocol</b>, the first cat to learn the news (the <b>seed</b>) tells a few random cats. In the next round, every cat that knows tells a few more. Then they all tell a few more…</p>
+  <p>Because the number of cats who know roughly doubles each round, the news spreads <b>exponentially</b>: 1 → 2 → 4 → 8 → 16. A large network can be reached in only a handful of rounds, and no single cat has to do all the work.</p>
+  <p>Blockchains such as Bitcoin use gossip: a new transaction or block is passed from node to node until the whole network has it.</p>
+  <div class="terms">
+   <div><b>Seed</b> — the cat who knows first.</div>
+   <div><b>Round</b> — one turn where every informed cat passes the news on.</div>
+   <div><b>Fanout</b> — how many cats each informed cat tells per round.</div>
+   <div><b>Redundant message</b> — telling a cat who already knew. Wasteful, but it makes the spread reliable.</div>
+  </div>
+  <div class="try"><h3>In the simulation, try this</h3><ul>
+   <li>Run with fanout 1, then fanout 3. How many rounds does each take?</li>
+   <li>Turn up “message lost”. Does the news still reach everyone?</li>
+   <li>Why do later rounds have so many grey (wasted) arrows?</li></ul></div>
+  <button class="pri go" data-go="s2">Open the simulation →</button>
+ </div>
+ <div class="fig"><svg id="f2" viewBox="0 0 600 320"></svg><p>Each round, every cat who knows tells two more.</p></div>
+</div></section>
+
+<section class="screen" id="l3"><div class="learn">
+ <div>
+  <span class="tag">Lesson 4 · Learn</span>
+  <h2>The cat council: a 2/3 quorum vote</h2>
+  <p class="lead">With no boss cat, how does the group decide something and trust the result?</p>
+  <p>The cats vote. But some cats are asleep (offline), and some might be broken or lying (faulty). So the council uses a strict rule: a proposal is only <b>finalized</b> when at least <b>two thirds (about 67%)</b> of all members approve it. That minimum is called the <b>quorum</b>.</p>
+  <p>This idea is called <b>Byzantine Fault Tolerance (BFT)</b>. The council keeps working correctly as long as fewer than one third of the cats are faulty or missing. With 15 cats, it needs 10 approvals and can survive 4 faulty cats. In general, N ≥ 3f + 1, where f is the number of faulty cats.</p>
+  <p>Many blockchains use this rule so their validators agree on which block comes next.</p>
+  <div class="terms">
+   <div><b>Consensus</b> — the whole network agreeing on one answer.</div>
+   <div><b>Quorum</b> — the minimum number of votes needed.</div>
+   <div><b>Faulty node</b> — offline, broken, or dishonest.</div>
+   <div><b>Stalled</b> — not enough votes yet, so nothing is decided.</div>
+  </div>
+  <div class="try"><h3>In the simulation, try this</h3><ul>
+   <li>Click cats to put them to sleep. When does the proposal stall?</li>
+   <li>Change the council size. How many approvals are needed for 9 cats? For 21?</li>
+   <li>Why not just use a simple majority (50%)?</li></ul></div>
+  <button class="pri go" data-go="s3">Open the simulation →</button>
+ </div>
+ <div class="fig"><svg id="f3" viewBox="0 0 600 260"></svg><p>6 of 9 cats approve, exactly 2/3, so the proposal passes.</p></div>
+</div></section>
+
+<section class="screen" id="l4"><div class="learn">
+ <div>
+  <span class="tag">Lesson 5 · Learn</span>
+  <h2>Sybil attack: one sneaky cat, many fake accounts</h2>
+  <p class="lead">In a peer-to-peer network anyone can join. That is great… until one cat pretends to be lots of cats.</p>
+  <p>In a <b>Sybil attack</b>, one attacker creates many fake identities. If every account gets one vote, the attacker can outvote all the honest cats and take over decisions or resources. (The name comes from a book about a person with many identities.)</p>
+  <p>Defenders look for clues that many “cats” are really one: lots of accounts at the same address, sign-ups at the exact same minute, the same device. Real networks also make identities costly, for example <b>proof of work</b> (spend computing power) or <b>proof of stake</b> (lock up money), so fakes are expensive to make.</p>
+  <p>Careful though: rules can also catch innocent cats, like two real housemates who share an address.</p>
+  <div class="terms">
+   <div><b>Identity</b> — an account or node in the network.</div>
+   <div><b>Sybil cluster</b> — a group of fake identities controlled by one attacker.</div>
+   <div><b>False positive</b> — an honest cat wrongly flagged as fake.</div>
+  </div>
+  <div class="try"><h3>In the simulation, try this</h3><ul>
+   <li>Add fake accounts. How many does it take to flip the vote?</li>
+   <li>Play detective: click rows you think are fake, then reveal the truth.</li>
+   <li>Turn on the detection rules. Which rule wrongly blocks an honest cat?</li></ul></div>
+  <button class="pri go" data-go="s4">Open the simulation →</button>
+ </div>
+ <div class="fig"><svg id="f4" viewBox="0 0 600 320"></svg><p>One attacker (centre) controls every cat wearing sunglasses.</p></div>
+</div></section>
+
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
+.stage{padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.stage h2{font-size:clamp(22px,2.4vw,30px);margin:0}
+.stage .sub{color:var(--mute);margin:0;font-weight:600}
+.stage svg{flex:1;width:100%;min-height:0;display:block}
+.panel{border-left:2px solid var(--line);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:14px;background:var(--soft)}
+.panel h3{font-size:18px;margin:0}
+.box{background:var(--card);border-radius:14px;padding:12px 14px;border:2px solid var(--line)}
+.big{font-family:Fredoka,sans-serif;font-size:34px;font-weight:600;line-height:1}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 auto}
+label.sl{display:grid;gap:4px;font-weight:700;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.meter{height:14px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .3s}
+.msg{font-weight:700}
+.msg.bad{color:var(--red)}.msg.good{color:var(--green)}
+.cat{transition:transform .15s}
+.click .cat:hover{filter:brightness(1.05)}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+.twin>div{display:flex;flex-direction:column;min-height:0;background:var(--soft);border-radius:16px;padding:8px}
+.twin h3{text-align:center;font-size:17px;margin:4px 0 0}
+.twin .mute{text-align:center}
+@media(max-width:900px){.sim{grid-template-columns:1fr;height:auto}.stage svg{height:56vh;flex:none}.twin{grid-template-columns:1fr}.twin svg{height:44vh}.panel{border-left:0;border-top:2px solid var(--line)}}
+</style>
+
+<section class="screen" id="s0"><div class="sim">
+ <div class="stage">
+  <h2>Break the network</h2>
+  <p class="sub">Click any cat or the Big Bowl to knock it offline. Click again to wake it up.</p>
+  <div class="twin">
+   <div><h3>Star network</h3><div class="mute">Everything goes through the Big Bowl</div><svg id="star" class="click" viewBox="0 0 500 480"></svg></div>
+   <div><h3>P2P mesh network</h3><div class="mute">Cats link to each other</div><svg id="mesh" class="click" viewBox="0 0 500 480"></svg></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="box"><h3>Star: biggest group that can still chat</h3><div class="big" id="st-n">8 / 8</div><div class="meter"><i id="st-m"></i></div><div class="mute" id="st-l"></div></div>
+  <div class="box"><h3>Mesh: biggest group that can still chat</h3><div class="big" id="ms-n">8 / 8</div><div class="meter"><i id="ms-m"></i></div><div class="mute" id="ms-l"></div></div>
+  <div class="row"><button id="s0-bowl">Knock out the Big Bowl</button><button id="s0-rand">Knock out a random cat in each</button><button id="s0-reset">Reset</button></div>
+  <div class="box msg" id="s0-msg"></div>
+ </div>
+</div></section>
+
+<section class="screen" id="s1"><div class="sim">
+ <div class="stage">
+  <h2>Deliver the fish</h2>
+  <p class="sub">Click a road to block it, or click a cat to put it to sleep (offline). Click again to undo. Cat 01 always sends the fish.</p>
+  <svg id="route" class="click" viewBox="0 0 1000 600"></svg>
+ </div>
+ <div class="panel">
+  <label class="sl">Deliver the fish to<select id="rt-dest" style="min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);color:var(--ink)"></select></label>
+  <div class="box"><h3>Fastest route</h3><div class="big" id="rt-t">–</div><div id="rt-p" style="font-weight:800;margin-top:6px"></div><div class="mute" id="rt-h"></div></div>
+  <div class="box"><h3>Compared with no blocked roads</h3><div id="rt-d" class="msg"></div></div>
+  <div class="row"><button class="pri" id="rt-send">Send the fish</button><button id="rt-rand">Block a random road</button><button id="rt-clear">Clear blocks and wake all cats</button></div>
+  <div class="box mute">The fastest route is the one with the smallest total minutes, not the fewest hops. Real routers use algorithms like this one (Dijkstra's shortest path).</div>
+ </div>
+</div></section>
+
+<section class="screen" id="s2"><div class="sim">
+ <div class="stage">
+  <h2>Spread the news: “Fresh tuna at the market!”</h2>
+  <p class="sub">Before round 1, click any cat to choose who hears the news first. Orange arrows = new cat told, grey = already knew, red dotted = message lost.</p>
+  <svg id="gossip" class="click" viewBox="0 0 1000 600"></svg>
+ </div>
+ <div class="panel">
+  <div class="box"><div class="row" style="justify-content:space-between;align-items:end"><div><h3>Round</h3><div class="big" id="gs-r">0</div></div><div style="text-align:right"><h3>Cats who know</h3><div class="big" id="gs-n">1 / 20</div></div></div><div class="meter"><i id="gs-m"></i></div></div>
+  <label class="sl">Fanout: each cat tells <span id="gs-fv">2</span> random cats per round<input type="range" id="gs-f" min="1" max="4" value="2"></label>
+  <label class="sl">Message lost chance: <span id="gs-lv">0%</span><input type="range" id="gs-l" min="0" max="60" step="10" value="0"></label>
+  <div class="row"><button class="pri" id="gs-step">Next round</button><button id="gs-auto">Auto play</button><button id="gs-reset">Reset</button></div>
+  <div class="box"><h3>Cats informed after each round</h3><div id="gs-chart" style="display:grid;gap:4px;margin-top:8px"></div></div>
+  <div class="box mute" id="gs-cmp"></div>
+ </div>
+</div></section>
+
+<style>
+#council{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;align-content:start;flex:1;overflow:auto;padding:4px}
+#council button{padding:6px;display:grid;justify-items:center;gap:2px;border-radius:14px;font-size:14px}
+#council svg{width:64px;height:64px}
+#council .yes{border-color:var(--green);background:light-dark(#e8f6ee,#183027)}
+#council .no{border-color:var(--red);background:light-dark(#fdecec,#3a1d1f)}
+#council .off{border-style:dashed;opacity:.75}
+#council small{font-weight:800;font-size:12px}
+.qbar{position:relative;display:flex;gap:3px;height:34px;background:var(--line);border-radius:10px;padding:4px}
+.qbar i{flex:1;border-radius:6px;background:var(--card)}
+.qbar i.y{background:#7fd3a6}
+.qline{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink);border-radius:2px}
+.status{font-family:Fredoka,sans-serif;font-size:24px;font-weight:600;line-height:1.15}
+</style>
+<section class="screen" id="s3"><div class="sim">
+ <div class="stage">
+  <h2>Cat council vote: “Move nap time to 3 pm”</h2>
+  <p class="sub">Click a cat to change its vote: approve → reject → asleep (offline) → approve.</p>
+  <div class="box" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:800"><span id="q-count"></span><span id="q-need"></span></div><div class="qbar" id="q-bar" style="margin-top:10px"></div></div>
+  <div id="council"></div>
+ </div>
+ <div class="panel">
+  <div class="box"><div class="status" id="q-status"></div><div class="mute" id="q-why" style="margin-top:6px"></div></div>
+  <label class="sl">Council size: <span id="q-nv">15</span> cats<input type="range" id="q-n" min="4" max="24" value="15"></label>
+  <div class="box"><h3>Rule for <span id="q-n2">15</span> cats</h3><div>Approvals needed: <b id="q-t"></b> (at least 2/3)</div><div>Faulty cats it can survive: <b id="q-f"></b></div></div>
+  <div class="row"><button id="q-p1">Example: 10 yes, 2 no, 3 asleep</button><button id="q-p2">6 cats asleep</button><button id="q-p3">Everyone approves</button><button id="q-p4">Random</button></div>
+ </div>
+</div></section>
+
+<style>
+.tbl{flex:1;overflow:auto;border:2px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--soft);font-size:13px;color:var(--mute)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tr.flag td{background:light-dark(#fdecec,#3a1d1f);text-decoration:line-through;text-decoration-color:var(--red)}
+tr.flag td:first-child,tr.flag td:last-child{text-decoration:none}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-weight:800;font-size:13px}
+.pill.y{background:#ffe1c2;color:#8a4300}.pill.n{background:#dfe9fb;color:#1d4ea8}
+.pill.f{background:var(--red);color:#fff}.pill.r{background:#7fd3a6;color:#0e3b26}
+.vbar{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:4px 0 10px;font-size:13px;font-weight:800}
+.vbar span{display:grid;place-items:center;color:#fff;transition:flex .3s}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+</style>
+<section class="screen" id="s4"><div class="sim">
+ <div class="stage">
+  <h2>Vote: “Send ALL the fish to 404 Oak Alley?”</h2>
+  <p class="sub">One account = one vote. Click a row to flag it as fake (click again to unflag). Flagged votes are not counted.</p>
+  <div class="tbl"><table><thead><tr><th></th><th>Cat</th><th>Home address</th><th>Signed up</th><th>Vote</th><th>Status</th><th id="sy-th" hidden>Truth</th></tr></thead><tbody id="sy-body"></tbody></table></div>
+ </div>
+ <div class="panel">
+  <label class="sl">Sneaky cat creates <span id="sy-fv">6</span> fake accounts<input type="range" id="sy-f" min="0" max="12" value="6"></label>
+  <div class="box"><h3>If every account is counted</h3><div class="vbar" id="sy-v1"></div><h3>After removing flagged accounts</h3><div class="vbar" id="sy-v2"></div><div class="msg" id="sy-res"></div></div>
+  <div class="box"><h3>Detection rules</h3>
+   <label class="chk"><input type="checkbox" id="sy-ra">Flag addresses used by 3+ accounts</label>
+   <label class="chk"><input type="checkbox" id="sy-rb">Flag minutes with 3+ sign-ups</label></div>
+  <div class="box"><h3>Detective score</h3><div>Fakes caught: <b id="sy-c"></b></div><div>Honest cats wrongly blocked: <b id="sy-w"></b></div></div>
+  <div class="row"><button class="pri" id="sy-rev">Reveal the truth</button><button id="sy-reset">Clear my flags</button></div>
+ </div>
+</div></section>
+
+</main>
+<footer>
+ <button id="back">← Back</button>
+ <div id="where"></div>
+ <button class="pri" id="next">Next →</button>
+</footer>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const INK='#2a2f3a';
+const C={idle:'#d9dde4',ginger:'#f5a053',light:'#ffd5ad',blue:'#9cc6f5',green:'#7fd3a6',red:'#f39a9a',sleep:'#c4c9d2',fake:'#c9b6ee'};
+
+function cat(x,y,r,fill,o={}){
+ const w=Math.max(1.6,r*.075),s=`stroke:${INK};stroke-width:${w};stroke-linejoin:round`;
+ let g=`<g class="cat"${o.data||''}>`;
+ g+=`<path d="M${x-r*.92} ${y-r*.15}L${x-r*.78} ${y-r*1.18}L${x-r*.18} ${y-r*.86}ZM${x+r*.92} ${y-r*.15}L${x+r*.78} ${y-r*1.18}L${x+r*.18} ${y-r*.86}Z" style="fill:${fill};${s}"/>`;
+ g+=`<path d="M${x-r*.72} ${y-r*.35}L${x-r*.68} ${y-r*.9}L${x-r*.36} ${y-r*.72}ZM${x+r*.72} ${y-r*.35}L${x+r*.68} ${y-r*.9}L${x+r*.36} ${y-r*.72}Z" style="fill:#f4b8c4"/>`;
+ g+=`<circle cx="${x}" cy="${y}" r="${r}" style="fill:${fill};${s}"/>`;
+ if(o.sleep) g+=`<path d="M${x-r*.52} ${y-r*.08}q${r*.16} ${r*.16} ${r*.32} 0M${x+r*.2} ${y-r*.08}q${r*.16} ${r*.16} ${r*.32} 0" style="fill:none;${s}"/>`;
+ else g+=`<circle cx="${x-r*.36}" cy="${y-r*.1}" r="${r*.12}" fill="${INK}"/><circle cx="${x+r*.36}" cy="${y-r*.1}" r="${r*.12}" fill="${INK}"/>`;
+ if(o.shades) g+=`<rect x="${x-r*.66}" y="${y-r*.3}" width="${r*1.32}" height="${r*.34}" rx="${r*.12}" fill="#1b1f28"/>`;
+ g+=`<path d="M${x-r*.11} ${y+r*.16}h${r*.22}l-${r*.11} ${r*.13}z" fill="#e86f8a"/>`;
+ g+=`<path d="M${x-r*.32} ${y+r*.28}L${x-r*1.08} ${y+r*.14}M${x-r*.32} ${y+r*.36}L${x-r*1.05} ${y+r*.44}M${x+r*.32} ${y+r*.28}L${x+r*1.08} ${y+r*.14}M${x+r*.32} ${y+r*.36}L${x+r*1.05} ${y+r*.44}" style="stroke:${INK};stroke-width:${w*.6};stroke-linecap:round"/>`;
+ if(o.x) g+=`<path d="M${x-r*.9} ${y-r*.9}L${x+r*.9} ${y+r*.9}M${x+r*.9} ${y-r*.9}L${x-r*.9} ${y+r*.9}" style="stroke:#e5484d;stroke-width:${r*.2};stroke-linecap:round"/>`;
+ if(o.zz) g+=`<text x="${x+r*.75}" y="${y-r*.95}" style="fill:var(--mute);font:800 ${r*.5}px Nunito">z z</text>`;
+ if(o.label) g+=`<text x="${x}" y="${y+r+Math.max(14,r*.5)+2}" text-anchor="middle" style="fill:var(--ink);font:800 ${Math.max(13,r*.42)}px Nunito">${o.label}</text>`;
+ return g+'</g>';
+}
+const line=(a,b,st)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" style="${st}"/>`;
+function arrow(a,b,r,st,mk){const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+ return `<line x1="${a[0]+ux*r}" y1="${a[1]+uy*r}" x2="${b[0]-ux*(r+6)}" y2="${b[1]-uy*(r+6)}" style="${st}" marker-end="url(#${mk})"/>`;}
+const defs=`<defs>${[['ma','#f08a24'],['mg','#9aa3b2'],['mr','#e5484d'],['mi','#2a2f3a']].map(([i,c])=>`<marker id="${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>`;
+function bowl(x,y,r,down){
+ let g=`<path d="M${x-r} ${y-r*.15}h${r*2}a${r} ${r*.85} 0 0 1 -${r*2} 0z" style="fill:${down?C.sleep:'#f08a24'};stroke:${INK};stroke-width:3"/>`;
+ g+=`<path d="M${x-r*.45} ${y-r*.35}q${r*.35} -${r*.35} ${r*.7} 0q-${r*.35} ${r*.35} -${r*.7} 0zM${x+r*.25} ${y-r*.35}l${r*.25} -${r*.18}v${r*.36}z" style="fill:${down?'#aab0bb':'#7db4ef'};stroke:${INK};stroke-width:2"/>`;
+ if(down) g+=`<path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}" style="stroke:#e5484d;stroke-width:${r*.2};stroke-linecap:round"/>`;
+ return g;
+}
+
+/* ---------- navigation ---------- */
+const TOP=['Star vs. mesh','Multi-hop routing','Gossip protocol','2/3 quorum','Sybil attack'];
+const ORDER=['home'];TOP.forEach((_,i)=>ORDER.push('l'+i,'s'+i));
+let cur=0;
+$('steps').innerHTML=TOP.map((t,i)=>`<button data-go="l${i}"><span class="n">${i+1}</span><span class="t">${t}</span></button>`).join('');
+$('topics').innerHTML=TOP.map((t,i)=>`<button class="topic" data-go="l${i}"><i>Lesson ${i+1}</i><b>${t}</b><span>${['What happens when the centre fails?','Finding a detour when a road is blocked','How news spreads with no announcer','How a group agrees when some cats are faulty','Catching one cat pretending to be many'][i]}</span></button>`).join('');
+function go(id){const i=ORDER.indexOf(id);if(i<0)return;cur=i;
+ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));
+ const t=id==='home'?-1:+id[1];
+ document.querySelectorAll('#steps button').forEach((b,k)=>b.classList.toggle('on',k===t));
+ $('where').textContent=id==='home'?'Choose a lesson or press Next':`Lesson ${t+1} of 5 · ${id[0]==='l'?'Learn':'Simulate'} · ${TOP[t]}`;
+ $('back').disabled=cur===0;$('next').textContent=cur===ORDER.length-1?'Finish ✓':'Next →';
+ $('main').scrollTop=0;
+ if(location.hash.slice(1)!==id) history.replaceState(null,'','#'+id);
+ if(id==='s0')r0(); if(id==='s1')r1(); if(id==='s2')r2(); if(id==='s3')r3(); if(id==='s4')r4();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('back').onclick=()=>cur>0&&go(ORDER[cur-1]);
+$('next').onclick=()=>go(ORDER[cur<ORDER.length-1?cur+1:0]);
+$('home-btn').onclick=()=>go('home');$('start').onclick=()=>go('l0');
+$('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{$('fs').textContent=document.fullscreenElement?'Exit full screen':'⛶ Full screen'});
+
+/* ---------- static art ---------- */
+$('logo-cat').innerHTML=cat(50,58,34,C.ginger);
+{let h='';const pts=[[120,250],[300,90],[480,240],[300,300],[200,140],[420,120]],cols=[C.ginger,C.idle,C.light,C.blue,C.green,C.idle];
+ [[0,4],[4,1],[1,5],[5,2],[2,3],[3,0],[4,3],[1,3],[5,3]].forEach(([a,b])=>h+=line(pts[a],pts[b],'stroke:var(--edge);stroke-width:4'));
+ pts.forEach((p,i)=>h+=cat(p[0],p[1],i===0?48:38,cols[i]));$('hero-art').innerHTML=h;}
+{let h='';const hub=[150,175],L=[];for(let k=0;k<6;k++){const a=k*Math.PI/3-Math.PI/2;L.push([150+Math.cos(a)*115,175+Math.sin(a)*115])}
+ L.forEach(p=>h+=line(hub,p,'stroke:var(--edge);stroke-width:3'));h+=bowl(150,180,40,false);L.forEach(p=>h+=cat(p[0],p[1],22,C.idle));
+ const M=L.map(p=>[p[0]+300,p[1]]);for(let i=0;i<6;i++)for(const j of [1,2])h+=line(M[i],M[(i+j)%6],'stroke:var(--edge);stroke-width:3');
+ M.forEach(p=>h+=cat(p[0],p[1],22,C.ginger));h+=`<text x="150" y="330" text-anchor="middle" style="fill:var(--ink);font:800 18px Nunito">Star</text><text x="450" y="330" text-anchor="middle" style="fill:var(--ink);font:800 18px Nunito">Mesh</text>`;$('f0').innerHTML=h;}
+{let h=defs;const P={A:[80,150],B:[230,60],C:[520,150],D:[380,240]};
+ h+=line(P.A,P.C,'stroke:#e5484d;stroke-width:4;stroke-dasharray:10 8');h+=`<text x="300" y="140" text-anchor="middle" style="fill:#e5484d;font:800 16px Nunito">blocked</text>`;
+ h+=arrow(P.A,P.B,36,'stroke:#f08a24;stroke-width:5','ma')+arrow(P.B,P.D,36,'stroke:#f08a24;stroke-width:5','ma')+arrow(P.D,P.C,36,'stroke:#f08a24;stroke-width:5','ma');
+ for(const k in P)h+=cat(P[k][0],P[k][1],30,k==='A'?C.ginger:k==='C'?C.blue:C.light,{label:k});$('f1').innerHTML=h;}
+{let h=defs;const cols=[1,2,4,8];cols.forEach((n,ci)=>{const x=70+ci*155;for(let k=0;k<n;k++){const y=n===1?150:20+((k+.5)*260/n);h+=cat(x,y,Math.min(22,110/n+6),C.ginger)}
+ h+=`<text x="${x}" y="312" text-anchor="middle" style="fill:var(--ink);font:800 16px Nunito">Round ${ci}: ${n}</text>`});$('f2').innerHTML=h;}
+{let h='';const v=['y','y','y','y','y','y','n','o','o'];v.forEach((s,i)=>{h+=cat(45+i*64,90,24,s==='y'?C.green:s==='n'?C.red:C.sleep,{sleep:s==='o'})});
+ h+=`<rect x="20" y="170" width="560" height="30" rx="8" style="fill:var(--line)"/><rect x="20" y="170" width="${560*6/9}" height="30" rx="8" fill="#7fd3a6"/><rect x="${20+560*6/9-2}" y="160" width="4" height="50" style="fill:var(--ink)"/><text x="${20+560*6/9}" y="235" text-anchor="middle" style="fill:var(--ink);font:800 16px Nunito">2/3 line: 6 of 9</text>`;$('f3').innerHTML=h;}
+{let h='';const c=[300,160];const F=[];for(let k=0;k<6;k++){const a=k*Math.PI/3;F.push([300+Math.cos(a)*200,160+Math.sin(a)*120])}
+ F.forEach(p=>h+=line(c,p,'stroke:#e5484d;stroke-width:3;stroke-dasharray:8 6'));h+=cat(c[0],c[1],40,'#3b3f4a');F.forEach(p=>h+=cat(p[0],p[1],26,C.fake,{shades:true}));$('f4').innerHTML=h;}
+
+/* ---------- 1: star vs mesh ---------- */
+const S0={sd:new Set(),md:new Set()};
+const SP=[[250,235]],MP=[];for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2;SP.push([250+Math.cos(a)*175,235+Math.sin(a)*175]);MP.push([250+Math.cos(a)*180,235+Math.sin(a)*180])}
+const SE=[1,2,3,4,5,6,7,8].map(k=>[0,k]);
+const ME=[];{const seen=new Set();for(let i=0;i<8;i++)for(const j of [1,2,4]){const a=i,b=(i+j)%8,k=Math.min(a,b)+'-'+Math.max(a,b);if(!seen.has(k)){seen.add(k);ME.push([a,b])}}}
+function biggest(n,E,down,isCat){const adj=Array.from({length:n},()=>[]);E.forEach(([a,b])=>{if(!down.has(a)&&!down.has(b)){adj[a].push(b);adj[b].push(a)}});
+ const seen=new Set();let best=0;for(let s=0;s<n;s++){if(down.has(s)||seen.has(s))continue;let q=[s],c=0;seen.add(s);while(q.length){const u=q.pop();if(isCat(u))c++;for(const v of adj[u])if(!seen.has(v)){seen.add(v);q.push(v)}}best=Math.max(best,c)}return best}
+function r0(){
+ let h='';SE.forEach(([a,b])=>{const d=S0.sd.has(a)||S0.sd.has(b);h+=line(SP[a],SP[b],`stroke:${d?'#e5484d':'var(--edge)'};stroke-width:4;${d?'stroke-dasharray:9 7':''}`)});
+ h+=`<g data-n="0" style="cursor:pointer">${bowl(250,240,48,S0.sd.has(0))}<text x="250" y="312" text-anchor="middle" style="fill:var(--ink);font:800 15px Nunito">Big Bowl (server)</text></g>`;
+ for(let k=1;k<9;k++){const d=S0.sd.has(k);h+=`<g data-n="${k}" style="cursor:pointer">${cat(SP[k][0],SP[k][1],30,d?C.sleep:(S0.sd.has(0)?C.red:C.ginger),{sleep:d,x:d})}</g>`}
+ $('star').innerHTML=h;
+ h='';ME.forEach(([a,b])=>{const d=S0.md.has(a)||S0.md.has(b);h+=line(MP[a],MP[b],`stroke:${d?'#e5484d':'var(--edge)'};stroke-width:4;${d?'stroke-dasharray:9 7':''}`)});
+ const mb=biggest(8,ME,S0.md,()=>true);
+ MP.forEach((p,k)=>{const d=S0.md.has(k);h+=`<g data-n="${k}" style="cursor:pointer">${cat(p[0],p[1],30,d?C.sleep:C.ginger,{sleep:d,x:d})}</g>`});
+ $('mesh').innerHTML=h;
+ const sb=biggest(9,SE,S0.sd,u=>u>0);
+ $('st-n').textContent=sb+' / 8';$('st-m').style.width=sb/8*100+'%';$('ms-n').textContent=mb+' / 8';$('ms-m').style.width=mb/8*100+'%';
+ $('st-l').textContent=`${SE.length} links · ${S0.sd.has(0)?'the bowl is down':'the bowl is up'}`;$('ms-l').textContent=`${ME.length} links · ${S0.md.size} cat${S0.md.size===1?'':'s'} asleep`;
+ const m=$('s0-msg');
+ if(S0.sd.has(0)){m.className='box msg bad';m.textContent='Single point of failure! The Big Bowl is down, so every cat in the star is alone, even the ones still awake.'+(S0.md.size?` Meanwhile the mesh still has a group of ${mb} cats chatting.`:'')}
+ else if(S0.md.size){m.className='box msg good';m.textContent=mb===8-S0.md.size?`The mesh lost ${S0.md.size} cat${S0.md.size>1?'s':''}, but all the awake cats can still reach each other through other links.`:`The mesh has finally split! It took ${S0.md.size} sleeping cats to break it into separate groups.`}
+ else{m.className='box msg';m.textContent='Both networks are healthy. Start knocking things out!'}
+}
+$('star').onclick=e=>{const g=e.target.closest('[data-n]');if(!g)return;const n=+g.dataset.n;S0.sd.has(n)?S0.sd.delete(n):S0.sd.add(n);r0()};
+$('mesh').onclick=e=>{const g=e.target.closest('[data-n]');if(!g)return;const n=+g.dataset.n;S0.md.has(n)?S0.md.delete(n):S0.md.add(n);r0()};
+$('s0-bowl').onclick=()=>{S0.sd.add(0);r0()};
+$('s0-rand').onclick=()=>{const pick=(set,ids)=>{const f=ids.filter(i=>!set.has(i));if(f.length)set.add(f[Math.floor(Math.random()*f.length)])};pick(S0.sd,[1,2,3,4,5,6,7,8]);pick(S0.md,[0,1,2,3,4,5,6,7]);r0()};
+$('s0-reset').onclick=()=>{S0.sd.clear();S0.md.clear();r0()};
+
+/* ---------- 2: routing ---------- */
+const RN={'01':[90,330],'02':[270,150],'03':[260,490],'04':[410,320],'05':[540,80],'06':[580,440],'07':[700,250],'08':[720,530],'10':[880,90],'12':[900,390]};
+const RE=[['01','02',4],['01','04',8],['01','03',6],['02','05',5],['02','04',4],['02','07',9],['04','07',5],['03','04',5],['03','06',6],['03','08',9],['04','06',4],['06','07',5],['06','08',5],['05','07',4],['07','10',3],['07','12',8],['08','12',7],['10','12',6]];
+const S1={blk:new Set([0]),down:new Set(),dest:'12',anim:0};
+$('rt-dest').innerHTML=Object.keys(RN).filter(k=>k!=='01').map(k=>`<option value="${k}"${k==='12'?' selected':''}>Cat ${k}</option>`).join('');
+$('rt-dest').onchange=e=>{S1.dest=e.target.value;S1.down.delete(S1.dest);r1()};
+function dijk(blk,dest,down=new Set()){const dist={},prev={},left=new Set(Object.keys(RN));for(const k of left)dist[k]=Infinity;dist['01']=0;
+ while(left.size){let u=null;for(const k of left)if(u===null||dist[k]<dist[u])u=k;if(dist[u]===Infinity)break;left.delete(u);
+  RE.forEach(([a,b,w],i)=>{if(blk.has(i))return;const v=a===u?b:b===u?a:null;if(v&&left.has(v)&&!down.has(v)&&dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=[u,i]}})}
+ if(dist[dest]===Infinity)return null;const p=[dest],es=[];let c=dest;while(c!=='01'){es.push(prev[c][1]);c=prev[c][0];p.unshift(c)}return{t:dist[dest],p,es:new Set(es)}}
+function r1(){
+ cancelAnimationFrame(S1.anim);
+ const r=dijk(S1.blk,S1.dest,S1.down),base=dijk(new Set(),S1.dest);
+ let h=defs;
+ RE.forEach(([a,b,w],i)=>{const A=RN[a],B=RN[b],bl=S1.blk.has(i),on=r&&r.es.has(i),dn=S1.down.has(a)||S1.down.has(b);
+  h+=line(A,B,`stroke:${bl?'#e5484d':on?'#f08a24':'var(--edge)'};stroke-width:${on?9:5};${bl||dn?'stroke-dasharray:12 9':''};${dn&&!bl?'opacity:.45':''};stroke-linecap:round`);
+  const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
+  h+=`<rect x="${mx-30}" y="${my-14}" width="60" height="28" rx="14" style="fill:var(--card);stroke:${bl?'#e5484d':on?'#f08a24':'var(--line)'};stroke-width:2"/><text x="${mx}" y="${my+5}" text-anchor="middle" style="fill:${bl?'#e5484d':'var(--ink)'};font:800 14px Nunito">${bl?'blocked':w+' min'}</text>`;
+  h+=`<line data-e="${i}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" style="stroke:transparent;stroke-width:26;cursor:pointer"/>`});
+ for(const k in RN){const p=RN[k],st=k==='01',de=k===S1.dest,on=r&&r.p.includes(k),dn=S1.down.has(k);
+  h+=`<g data-c="${k}" style="cursor:${st||de?'default':'pointer'}">${cat(p[0],p[1],32,dn?C.sleep:st?C.ginger:de?C.blue:on?C.light:C.idle,{sleep:dn,x:dn,label:st?'01 (start)':de?k+' (wants fish)':dn?k+' (asleep)':k})}</g>`}
+ h+='<g id="fish" style="display:none"><ellipse cx="0" cy="0" rx="22" ry="12" fill="#3b82f6" stroke="#2a2f3a" stroke-width="2"/><path d="M18 0l14 -11v22z" fill="#3b82f6" stroke="#2a2f3a" stroke-width="2"/><circle cx="-10" cy="-3" r="3" fill="#fff"/></g>';
+ $('route').innerHTML=h;
+ if(r){$('rt-t').textContent=r.t+' min';$('rt-p').textContent=r.p.join(' → ');$('rt-h').textContent=`${r.p.length-1} hops`;
+  const d=r.t-base.t;$('rt-d').className='msg '+(d?'bad':'good');$('rt-d').textContent=d?`Detour costs +${d} min (best possible: ${base.t} min via ${base.p.join(' → ')}).`:`This is the best possible route (${base.t} min).`}
+ else{$('rt-t').textContent='No route!';$('rt-p').textContent=`Cat ${S1.dest} is cut off from cat 01.`;$('rt-h').textContent=`${S1.blk.size} road${S1.blk.size===1?'':'s'} blocked · ${S1.down.size} cat${S1.down.size===1?'':'s'} asleep.`;$('rt-d').className='msg bad';$('rt-d').textContent='The network has split into two parts. No detour exists.'}
+ $('rt-send').disabled=!r;
+}
+$('route').onclick=e=>{const l=e.target.closest('[data-e]');if(l){const i=+l.dataset.e;S1.blk.has(i)?S1.blk.delete(i):S1.blk.add(i);r1();return}
+ const c=e.target.closest('[data-c]');if(c){const k=c.dataset.c;if(k==='01'||k===S1.dest)return;S1.down.has(k)?S1.down.delete(k):S1.down.add(k);r1()}};
+$('rt-rand').onclick=()=>{const f=RE.map((_,i)=>i).filter(i=>!S1.blk.has(i));if(f.length)S1.blk.add(f[Math.floor(Math.random()*f.length)]);r1()};
+$('rt-clear').onclick=()=>{S1.blk.clear();S1.down.clear();r1()};
+$('rt-send').onclick=()=>{r1();const r=dijk(S1.blk,S1.dest,S1.down);if(!r)return;const f=$('fish');f.style.display='';
+ const seg=[];for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],w=RE.find(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a))[2];seg.push([RN[a],RN[b],w])}
+ const tot=r.t,dur=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.max(2200,tot*150);let t0=null;
+ const step=ts=>{if(t0===null)t0=ts;let k=Math.min(1,(ts-t0)/dur)*tot;let i=0;while(i<seg.length-1&&k>seg[i][2]){k-=seg[i][2];i++}
+  const [A,B,w]=seg[i],q=Math.min(1,k/w),x=A[0]+(B[0]-A[0])*q,y=A[1]+(B[1]-A[1])*q-44,flip=B[0]<A[0]?1:-1;
+  f.setAttribute('transform',`translate(${x} ${y}) scale(${flip} 1)`);if(ts-t0<dur)S1.anim=requestAnimationFrame(step)};
+ S1.anim=requestAnimationFrame(step)};
+
+/* ---------- 3: gossip ---------- */
+const GN=20,GP=[];for(let i=0;i<GN;i++)GP.push([110+(i%5)*195,95+Math.floor(i/5)*140]);
+const S2={inf:[],round:0,seed:0,tells:[],hist:[],timer:null};
+function g0(){clearInterval(S2.timer);S2.timer=null;$('gs-auto').textContent='Auto play';S2.inf=Array(GN).fill(-1);S2.inf[S2.seed]=0;S2.round=0;S2.tells=[];S2.hist=[1]}
+function gstep(){const known=S2.inf.map((r,i)=>r>=0?i:-1).filter(i=>i>=0);if(known.length===GN)return false;
+ const fan=+$('gs-f').value,loss=+$('gs-l').value/100,nu=new Set();S2.tells=[];S2.round++;
+ known.forEach(k=>{const others=[...Array(GN).keys()].filter(i=>i!==k);for(let j=0;j<fan;j++){const t=others.splice(Math.floor(Math.random()*others.length),1)[0];const ok=Math.random()>=loss;
+  const isNew=ok&&S2.inf[t]<0&&!nu.has(t);if(isNew)nu.add(t);S2.tells.push([k,t,ok?(isNew?'n':'o'):'l'])}});
+ nu.forEach(t=>S2.inf[t]=S2.round);S2.hist.push(S2.inf.filter(r=>r>=0).length);r2();return S2.hist.at(-1)<GN&&S2.round<30}
+function r2(){
+ let h=defs;S2.tells.forEach(([a,b,k])=>{h+=arrow(GP[a],GP[b],38,k==='n'?'stroke:#f08a24;stroke-width:4':k==='o'?'stroke:#9aa3b2;stroke-width:2;stroke-dasharray:6 5;opacity:.7':'stroke:#e5484d;stroke-width:2;stroke-dasharray:2 6',k==='n'?'ma':k==='o'?'mg':'mr')});
+ GP.forEach((p,i)=>{const r=S2.inf[i];h+=`<g data-g="${i}" style="cursor:pointer">${cat(p[0],p[1],34,r<0?C.idle:r===S2.round&&r>0?'#ffb36b':C.ginger,{label:i===S2.seed?'Seed':'Cat '+String(i+1).padStart(2,'0')})}</g>`});
+ $('gossip').innerHTML=h;
+ const n=S2.inf.filter(r=>r>=0).length;$('gs-r').textContent=S2.round;$('gs-n').textContent=n+' / '+GN;$('gs-m').style.width=n/GN*100+'%';
+ $('gs-chart').innerHTML=S2.hist.map((v,i)=>`<div style="display:grid;grid-template-columns:56px minmax(0,1fr) 30px;gap:6px;align-items:center;font-size:13px;font-weight:700"><span>Round ${i}</span><div class="meter" style="margin:0;height:12px"><i style="width:${v/GN*100}%"></i></div><span>${v}</span></div>`).join('');
+ const wasted=S2.tells.filter(t=>t[2]==='o').length;
+ $('gs-cmp').innerHTML=n===GN?`<b style="color:var(--green)">Everyone knows after ${S2.round} rounds!</b> One central cat telling one cat per round would need ${GN-1} rounds.`:`One central cat telling one cat per round would have told only ${Math.min(GN,S2.round+1)} cats by now.`+(S2.round?` This round: ${wasted} wasted message${wasted===1?'':'s'}.`:'');
+}
+$('gossip').onclick=e=>{const g=e.target.closest('[data-g]');if(!g||S2.round>0)return;S2.seed=+g.dataset.g;g0();r2()};
+$('gs-step').onclick=()=>gstep();
+$('gs-reset').onclick=()=>{g0();r2()};
+$('gs-auto').onclick=()=>{if(S2.timer){clearInterval(S2.timer);S2.timer=null;$('gs-auto').textContent='Auto play';return}
+ $('gs-auto').textContent='Pause';S2.timer=setInterval(()=>{if(!gstep()){clearInterval(S2.timer);S2.timer=null;$('gs-auto').textContent='Auto play'}},1000)};
+$('gs-f').oninput=e=>$('gs-fv').textContent=e.target.value;
+$('gs-l').oninput=e=>$('gs-lv').textContent=e.target.value+'%';
+g0();
+
+/* ---------- 4: quorum ---------- */
+const S3={n:15,v:[]};
+const preset1=n=>Array.from({length:n},(_,i)=>i<Math.ceil(n*2/3)?'yes':i<Math.ceil(n*2/3)+Math.round(n*2/15)?'no':'off');
+S3.v=preset1(15);
+function r3(){const n=S3.n,T=Math.ceil(2*n/3),f=Math.floor((n-1)/3),y=S3.v.filter(x=>x==='yes').length,no=S3.v.filter(x=>x==='no').length,off=n-y-no;
+ $('council').innerHTML=S3.v.map((s,i)=>`<button class="${s}" data-q="${i}" aria-label="Cat ${i+1}: ${s}"><svg viewBox="0 0 100 100">${cat(50,58,30,s==='yes'?C.green:s==='no'?C.red:C.sleep,{sleep:s==='off',zz:s==='off'})}</svg><span>Cat ${String(i+1).padStart(2,'0')}</span><small style="color:${s==='yes'?'var(--green)':s==='no'?'var(--red)':'var(--mute)'}">${s==='yes'?'Approve':s==='no'?'Reject':'Asleep'}</small></button>`).join('');
+ $('q-bar').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<y?'y':''}"></i>`).join('')+`<span class="qline" style="left:calc(4px + (100% - 8px) * ${T/n})"></span>`;
+ $('q-count').textContent=`${y} approve · ${no} reject · ${off} asleep`;$('q-need').textContent=`Quorum line: ${T} of ${n}`;
+ $('q-t').textContent=T;$('q-f').textContent=f;$('q-nv').textContent=n;$('q-n2').textContent=n;
+ const st=$('q-status'),wy=$('q-why');
+ if(y>=T){st.style.color='var(--green)';st.textContent='Proposal finalized and trusted';wy.textContent=`${y} approvals reached the quorum of ${T}. Nap time moves to 3 pm!`}
+ else if(n-no<T){st.style.color='var(--red)';st.textContent='Proposal rejected';wy.textContent=`${no} cats reject. Even if every sleeping cat woke up and approved, it could only reach ${n-no} of the ${T} needed.`}
+ else{st.style.color='var(--mute)';st.textContent='Proposal stalled';wy.textContent=`Needs ${T-y} more approval${T-y===1?'':'s'}. ${off} cat${off===1?' is':'s are'} asleep, so the council must wait.`}
+}
+$('council').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const i=+b.dataset.q,c=S3.v[i];S3.v[i]=c==='yes'?'no':c==='no'?'off':'yes';r3()};
+$('q-n').oninput=e=>{const n=+e.target.value;while(S3.v.length<n)S3.v.push('yes');S3.v.length=n;S3.n=n;r3()};
+$('q-p1').onclick=()=>{S3.n=15;$('q-n').value=15;S3.v=['yes','yes','yes','yes','yes','yes','yes','yes','yes','yes','no','no','off','off','off'];r3()};
+$('q-p2').onclick=()=>{S3.v=S3.v.map((_,i)=>i<6?'off':'yes');r3()};
+$('q-p3').onclick=()=>{S3.v=S3.v.map(()=>'yes');r3()};
+$('q-p4').onclick=()=>{S3.v=S3.v.map(()=>{const r=Math.random();return r<.65?'yes':r<.8?'no':'off'});r3()};
+
+/* ---------- 5: sybil ---------- */
+const HON=[['Mochi','12 Maple Lane','08:02','no'],['Biscuit','12 Maple Lane','08:05','no'],['Luna','270 South Street','08:31','no'],['Tiger','404 Park Street','09:14','yes'],['Nori','220 Lian Street','09:40','no'],['Pumpkin','15 River Road','10:02','yes'],['Cleo','88 Hill Street','10:14','no'],['Oscar','7 Bridge Street','10:20','no'],['Willow','31 Garden Road','10:47','yes'],['Simba','5 Lake View','11:03','no']];
+const FAKEN=['Shadow','Pepper','Smokey','Midnight','Ninja','Ghost','Onyx','Raven','Sooty','Panther','Jet','Inky'];
+const S4={rows:[],man:new Set(),rev:false};
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gen4(){const n=+$('sy-f').value,rnd=mul(7+n);const rows=HON.map((h,i)=>({id:'h'+i,name:h[0],addr:h[1],time:h[2],vote:h[3],fake:false}));
+ for(let i=0;i<n;i++)rows.push({id:'f'+i,name:FAKEN[i],addr:'404 Oak Alley',time:i%4===3?'09:15':'09:14',vote:'yes',fake:true});
+ for(let i=rows.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}S4.rows=rows;S4.man.clear();r4()}
+function vbar(y,n){const t=y+n||1;return `<span style="flex:${y||.0001};background:#f08a24">${y?'Yes '+y:''}</span><span style="flex:${n||.0001};background:#3b82f6">${n?'No '+n:''}</span>`}
+function r4(){const R=S4.rows,ca={},ct={};R.forEach(r=>{ca[r.addr]=(ca[r.addr]||0)+1;ct[r.time]=(ct[r.time]||0)+1});
+ const ra=$('sy-ra').checked,rb=$('sy-rb').checked;
+ const fl=r=>S4.man.has(r.id)||(ra&&ca[r.addr]>=3)||(rb&&ct[r.time]>=3);
+ $('sy-th').hidden=!S4.rev;
+ $('sy-body').innerHTML=R.map(r=>{const f=fl(r);return `<tr data-r="${r.id}" class="${f?'flag':''}"><td><svg width="30" height="30" viewBox="0 0 100 100">${cat(50,58,32,S4.rev&&r.fake?C.fake:C.idle,{shades:S4.rev&&r.fake})}</svg></td><td><b>${r.name}</b></td><td>${r.addr}</td><td>${r.time}</td><td><span class="pill ${r.vote==='yes'?'y':'n'}">${r.vote==='yes'?'Yes':'No'}</span></td><td>${f?'<b style="color:var(--red)">Blocked</b>':'Counted'}</td>${S4.rev?`<td><span class="pill ${r.fake?'f':'r'}">${r.fake?'Fake':'Real cat'}</span></td>`:''}</tr>`}).join('');
+ const y1=R.filter(r=>r.vote==='yes').length,n1=R.length-y1,K=R.filter(r=>!fl(r)),y2=K.filter(r=>r.vote==='yes').length,n2=K.length-y2;
+ $('sy-v1').innerHTML=vbar(y1,n1);$('sy-v2').innerHTML=vbar(y2,n2);
+ const res=$('sy-res');
+ if(y2>n2){res.className='msg bad';res.textContent='The attacker wins: all the fish go to 404 Oak Alley.'}else if(y2===n2){res.className='msg';res.textContent='It is a tie. No decision.'}else{res.className='msg good';res.textContent=y1>n1?'Attack stopped! The honest cats’ decision wins.':'The honest cats’ decision wins.'}
+ const fakes=R.filter(r=>r.fake),c=fakes.filter(fl).length,w=R.filter(r=>!r.fake&&fl(r)).length;
+ $('sy-c').textContent=S4.rev?`${c} of ${fakes.length}`:`${c} of ? (reveal to check)`;$('sy-w').textContent=S4.rev?w:'? (reveal to check)';
+ $('sy-rev').textContent=S4.rev?'Hide the truth':'Reveal the truth';$('sy-fv').textContent=$('sy-f').value}
+$('sy-body').onclick=e=>{const t=e.target.closest('[data-r]');if(!t)return;const id=t.dataset.r;S4.man.has(id)?S4.man.delete(id):S4.man.add(id);r4()};
+$('sy-f').oninput=gen4;$('sy-ra').onchange=r4;$('sy-rb').onchange=r4;
+$('sy-rev').onclick=()=>{S4.rev=!S4.rev;r4()};$('sy-reset').onclick=()=>{S4.man.clear();r4()};
+gen4();
+
+const start=location.hash.slice(1);go(ORDER.includes(start)?start:'home');
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ORDER.includes(h)&&h!==ORDER[cur])go(h)});
+}
+</script>
+</body>
+</html>
